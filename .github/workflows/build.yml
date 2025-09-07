@@ -1,0 +1,47 @@
+name: Build DS4macOS
+
+on:
+  workflow_dispatch:          # 仅手动触发
+  # push:                     # 如需推送即编译，可取消注释
+
+jobs:
+  build:
+    runs-on: macos-latest     # 官方免费 macOS 虚拟机
+    steps:
+      # ---- 1. 检出源码 ----
+      - name: Checkout DS4macOS
+        uses: actions/checkout@v4
+        with:
+          repository: marcowindt/ds4macos
+          ref: main
+
+      # ---- 2. 装依赖 ----
+      - name: Install CocoaPods
+        run: sudo gem install cocoapods
+
+      - name: Pod install
+        run: pod install
+
+      # ---- 3. 编译 ----
+      - name: Xcode build
+        run: |
+          xcodebuild -workspace ds4macos.xcworkspace \
+                     -scheme ds4macos \
+                     -configuration Release \
+                     -derivedDataPath build \
+                     CODE_SIGN_IDENTITY="" \
+                     CODE_SIGNING_REQUIRED=NO \
+                     AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      # ---- 4. 打包 ----
+      - name: Zip app
+        run: |
+          cd build/Build/Products/Release
+          zip -r DS4macOS-unsigned.zip DS4macOS.app
+
+      # ---- 5. 上传 Artifacts ----
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DS4macOS-unsigned
+          path: build/Build/Products/Release/DS4macOS-unsigned.zip
